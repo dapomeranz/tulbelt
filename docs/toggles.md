@@ -333,9 +333,14 @@ diagnoses such a refusal; `docs/data-queries-table-picker.md` covers the
 endpoint and the fallbacks.
 
 **Auth.** No API key field, and nothing is stored. `toggles/tulbelt-session-main.js`
-runs in the MAIN world at `document_start` and patches `fetch`/`XHR` to capture
-the `Authorization: Basic …` header Tulip's own frontend sends. It keeps the
-header to itself rather than in the DOM, where anything reading the page's HTML
+runs in the MAIN world at `document_start` and hands out the
+`Authorization: Basic …` header Tulip's own frontend sends. It builds it, each
+time it is asked, from the sign-in Tulip keeps in `localStorage["tulip-session"]`
+(`Basic base64("resume.1_" + sessionID + ":" + token)`), so a renewed sign-in is
+picked up without a reload. A sign-in that has expired, or belongs to another
+user than the page shows, isn't sent. With no such entry it falls back to the
+header it captured, by patching `fetch`/`XHR`, off Tulip's first API call. It
+keeps the header to itself rather than in the DOM, where anything reading the page's HTML
 would get it; the isolated world asks for it with a `tulbelt:session-request`
 event (`sessionAuth` in `toggles/lib.js`), and `tulbelt:session-captured` says
 when there is one to ask for. The numeric workspace id, which the

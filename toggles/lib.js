@@ -67,11 +67,14 @@
     document.getElementById(styleId)?.remove();
   }
 
-  // The Authorization header Tulip's own API calls carry, as captured by
-  // tulbelt-session-main.js, or "" before Tulip has made one. That script
-  // keeps it out of the DOM and answers this request during the dispatch, so
-  // the answer is in by the time dispatchEvent returns. The first answer
-  // counts: that script listens from document_start, before any page script.
+  // The Authorization header Tulip's own API calls carry, from
+  // tulbelt-session-main.js: built from Tulip's current sign-in each time it
+  // is asked for, so ask per request rather than keep it. "" when there is no
+  // sign-in to use and Tulip hasn't made a call to capture one from. That
+  // script keeps it out of the DOM and answers this request during the
+  // dispatch, so the answer is in by the time dispatchEvent returns. The first
+  // answer counts: that script listens from document_start, before any page
+  // script.
   function sessionAuth() {
     let auth = "";
     const onAnswer = (e) => {
