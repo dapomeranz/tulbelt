@@ -24,6 +24,18 @@
 
   const HUE_FIX_FILTER = "hue-rotate(180deg)";
   const CHART = ".recharts-wrapper";
+  const POPPERS = '[data-testid="popper"], [x-attr-popper="popper"], [data-popper-placement]';
+  const POPUPS = [
+    POPPERS,
+    '[data-testid="modal"]',
+    '[role="menu"]',
+    '[role="listbox"]',
+    '[role="tooltip"]',
+    '[role="dialog"]',
+    "[popover]",
+    ".dropdown-menu",
+    ".popover",
+  ].join(", ");
 
   // Containers restored as a whole. Anything inside one is already back to its
   // original colors, so it must not be restored or corrected a second time.
@@ -94,7 +106,9 @@
 
   /* Hue only, so these stay dark but red still reads as red. A chart is corrected
      as a whole because every one of its colors is data, blue included. */
-  html.${ROOT_CLASS} [${HUE_ATTR}],
+  /* Do not wait for the observer to notice an opened popper. A hue filter on
+     its host creates a new stacking context and traps the popper's z-index. */
+  html.${ROOT_CLASS} [${HUE_ATTR}]:not(:is(${POPUPS})):not(:has(${POPUPS})),
   html.${ROOT_CLASS} ${CHART}${OUTSIDE_RESTORED} {
     filter: ${HUE_FIX_FILTER};
   }
@@ -138,13 +152,6 @@
   // it would be painted under whatever follows the element, and a fixed one
   // clipped to it. Size is a guess at that; finding a popup inside is certain.
   const MAX_DESCENDANTS = 60;
-  const POPUPS = [
-    '[data-testid="popper"]',
-    '[role="menu"]',
-    '[role="listbox"]',
-    '[role="tooltip"]',
-    '[role="dialog"]',
-  ].join(", ");
 
   const SCANNED =
     "div, span, button, a, p, li, label, h1, h2, h3, h4, svg, input, textarea, select";
@@ -216,6 +223,7 @@
     return (
       hasMeaningfulColor(el) &&
       el.getElementsByTagName("*").length <= MAX_DESCENDANTS &&
+      !el.matches(POPUPS) &&
       !el.querySelector(POPUPS) &&
       !el.closest(SKIP) &&
       !el.parentElement.closest(`[${HUE_ATTR}]`)
@@ -262,10 +270,23 @@
     if (!frame) frame = requestAnimationFrame(flush);
   }
 
+  function queuePopupAncestors(el) {
+    for (let host = el; host && host !== document.body; host = host.parentElement) {
+      if (host.matches(SCANNED)) pendingElements.add(host);
+    }
+  }
+
+  function containsPopup(node) {
+    return node instanceof Element && (node.matches(POPUPS) || node.querySelector(POPUPS));
+  }
+
   function onMutations(mutations) {
     for (const m of mutations) {
       if (m.type === "attributes") {
         if (m.target.matches(SCANNED)) pendingElements.add(m.target);
+        if (m.attributeName !== "class" || m.target.matches(POPUPS)) {
+          queuePopupAncestors(m.target);
+        }
         continue;
       }
       // A menu usually opens inside a wrapper that was marked while it was
@@ -280,6 +301,14 @@
       }
       const host = added && m.target instanceof Element && m.target.closest(`[${HUE_ATTR}]`);
       if (host) pendingElements.add(host);
+      // A popup can be inserted or removed without the host changing class.
+      // Re-check all potential hosts so the original hue returns on close.
+      if (
+        Array.from(m.addedNodes).some(containsPopup) ||
+        Array.from(m.removedNodes).some(containsPopup)
+      ) {
+        if (m.target instanceof Element) queuePopupAncestors(m.target);
+      }
     }
     if (pendingSubtrees.size || pendingElements.size) scheduleFlush();
   }
@@ -308,7 +337,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ["class", "data-testid", "x-attr-popper", "data-popper-placement", "role", "popover"],
     });
     document.addEventListener("transitionend", onTransitionEnd, true);
     for (const type of INTERACTION_EVENTS) document.addEventListener(type, onInteraction, true);
