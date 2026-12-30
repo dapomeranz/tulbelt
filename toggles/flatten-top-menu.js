@@ -96,11 +96,6 @@
 
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  // Routed through the dev-tools buffer (inert unless that toggle and developer
-  // mode are both on), so a header this can't read is diagnosable from a
-  // `__tulbelt.copy()` report instead of guesswork. See docs/devtools.md.
-  const trace = (...args) => window.__tulbelt?.log?.(FEATURE_ID, ...args);
-
   // Status flags Tulip pins to a nav row — "Vision New", "Machines Upgrade".
   // Extend this list rather than reaching for a cleverer heuristic: a flag is
   // just a word, and guessing structurally risks eating a real link name.
@@ -427,7 +422,7 @@
   // non-empty reads in a row, so a half-rendered menu is never recorded. Menus
   // are read from their own poppers, so probing them concurrently costs nothing
   // and turns the probe from per-menu into per-strategy.
-  async function settleAll(anchors, budgetMs, via) {
+  async function settleAll(anchors, budgetMs) {
     const previous = new Map();
     const done = new Set();
     for (let waited = 0; waited < budgetMs; waited += POLL_MS) {
@@ -439,7 +434,6 @@
         if (items.length && signature === previous.get(anchor)) {
           done.add(anchor);
           remember(anchor, items);
-          trace("menu opened", { key: groupKeyOf(anchor), via });
           continue;
         }
         previous.set(anchor, signature);
@@ -465,13 +459,13 @@
           for (const anchor of waiting) {
             if (!strategy.open(anchor)) continue;
             opened.get(anchor).push(strategy);
-            await settleAll([anchor], budget, strategy.name);
+            await settleAll([anchor], budget);
           }
           continue;
         }
         const started = waiting.filter((anchor) => strategy.open(anchor));
         for (const anchor of started) opened.get(anchor).push(strategy);
-        if (started.length) await settleAll(started, budget, strategy.name);
+        if (started.length) await settleAll(started, budget);
       }
     } finally {
       for (const [anchor, used] of opened) {
@@ -492,7 +486,7 @@
         if (captured.has(groupKeyOf(anchor))) return;
         if (!strategy.open(anchor)) continue;
         opened.push(strategy);
-        await settleAll([anchor], strategy.budgetMs ?? MENU_OPEN_TIMEOUT_MS, strategy.name);
+        await settleAll([anchor], strategy.budgetMs ?? MENU_OPEN_TIMEOUT_MS);
       }
     } finally {
       for (const strategy of opened.reverse()) strategy.close(anchor);
@@ -544,7 +538,6 @@
     // downgrade — that's how a menu ends up flattened to a single stray link.
     if ((captured.get(key)?.children.length ?? 0) >= children.length) return false;
     captured.set(key, { ...describe(anchor), key, children });
-    trace("recorded menu", { key, count: children.length });
     return true;
   }
 
@@ -588,7 +581,6 @@
       });
       watchers.push(observer);
     }
-    trace("watching for real hovers", { menus: watchers.length });
   }
 
   async function adopt(key, groups) {
@@ -637,7 +629,6 @@
           const worked = captured.size > 0;
           if (!worked) routeThroughMenus = false;
           await recordProbe(location.host, worked);
-          trace("probe finished", { key, worked, recorded: captured.size, of: anchors.length });
         }
       }
       // All or nothing: a menu that read as empty means it never opened, not
@@ -859,10 +850,7 @@
     const header = document.querySelector(HEADER_SELECTOR);
     if (!header) return;
     const anchors = [...header.querySelectorAll(MENU_ANCHOR_SELECTOR)];
-    if (!anchors.length) {
-      trace("header has no dropdown anchors", { headerHtmlLength: header.innerHTML.length });
-      return;
-    }
+    if (!anchors.length) return;
 
     const key = cacheKeyFor(anchors);
     if (key !== lastCacheKey) {

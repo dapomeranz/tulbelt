@@ -32,7 +32,18 @@
 // walkthrough.
 //
 (() => {
-  const { registerToggle, ensureStyles, removeStyles, sessionAuth } = window.__tulbeltLib;
+  const {
+    registerToggle,
+    storageLocal,
+    el,
+    ensureStyles,
+    removeStyles,
+    sessionAuth,
+    workspaceId,
+    apiJson,
+    parseTableId,
+    sameInstance,
+  } = window.__tulbeltLib;
   const model = window.__tulbeltDataQueriesModel;
 
   const FEATURE_ID = "data-queries";
@@ -113,58 +124,7 @@
   // dropdown without a full render() — see loadTables().
   let refreshTableList = null;
 
-  // ── Session ─────────────────────────────────────────────────────────────────
-
-  // The browser URL carries a workspace *slug* (/w/DEFAULT/...) but the API
-  // wants the number (/api/v3/w/1/...), so it has to come off a real request.
-  // The sniffer catches those live; performance entries cover the case where it
-  // ran too late (extension reloaded into an open tab). Workspace 1 is the
-  // default on single-workspace instances, which is most of them.
-  function workspaceId() {
-    const attr = document.documentElement.getAttribute("data-tulbelt-wsid");
-    if (attr) return attr;
-    try {
-      for (const entry of performance.getEntriesByType("resource")) {
-        const m = /\/api\/[^/]+\/v\d+\/w\/(\d+)\//.exec(entry.name);
-        if (m) return m[1];
-      }
-    } catch (_) {}
-    return "1";
-  }
-
-  function timeZone() {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    } catch (_) {
-      return "UTC";
-    }
-  }
-
   // ── API ─────────────────────────────────────────────────────────────────────
-
-  class ApiError extends Error {
-    constructor(status, body) {
-      super(`API error ${status}${body ? `: ${body.slice(0, 200)}` : ""}`);
-      this.status = status;
-    }
-  }
-
-  async function apiJson(path) {
-    const url = `${location.origin}${path}`;
-    const base = { Accept: "application/json", "time-zone": timeZone() };
-    const auth = sessionAuth();
-
-    const send = (headers) => fetch(url, { credentials: "include", headers });
-
-    let resp = await send(auth ? { ...base, Authorization: auth } : base);
-    // A sniffed header can be stale or scoped to something else. Cookies are
-    // same-origin and may carry the session on their own, so a rejected header
-    // is worth one retry without it rather than a dead end.
-    if (auth && (resp.status === 401 || resp.status === 403)) resp = await send(base);
-
-    if (!resp.ok) throw new ApiError(resp.status, await resp.text().catch(() => ""));
-    return resp.json();
-  }
 
   function fetchRecords(tableId, search) {
     return apiJson(
@@ -194,10 +154,6 @@
 
   const HISTORY_KEY = "tulbelt:history";
 
-  /** MV3 content scripts usually expose `chrome.storage`; some builds use `browser`. */
-  const storageLocal = () =>
-    globalThis.chrome?.storage?.local ?? globalThis.browser?.storage?.local ?? null;
-
   // history-search.js records { kind, id, name, url, ts } per visited entity in
   // the same isolated world this file runs in, MRU-ordered. Filtered to tables
   // on this host it is exactly the id+name pairs the picker wants, at no
@@ -215,16 +171,6 @@
         .map((e) => ({ id: String(e.id), name: String(e.name), recent: true }));
     } catch (_) {
       return [];
-    }
-  }
-
-  // Recents can outlive the instance they were recorded on — the store is one
-  // list across every Tulip host this profile has visited.
-  function sameInstance(url) {
-    try {
-      return new URL(url, location.href).host === location.host;
-    } catch (_) {
-      return false;
     }
   }
 
@@ -316,7 +262,7 @@
       listed = await fetchAllTables();
     } catch (err) {
       state.tablesError =
-        err instanceof ApiError && (err.status === 401 || err.status === 403)
+        err.status === 401 || err.status === 403
           ? "Couldn't list this workspace's tables — showing recents only. Paste an id or URL for anything else."
           : `Couldn't list this workspace's tables (${err.message}) — showing recents only.`;
     }
@@ -436,26 +382,14 @@
 
   // ── Load ────────────────────────────────────────────────────────────────────
 
-  // Accept a bare id or anything containing one — a pasted table URL is the
-  // obvious thing to reach for, and picking the id out of it is free.
-  function parseTableId(raw) {
-    const text = String(raw || "").trim();
-    if (!text) return "";
-    const fromUrl = /\/table\/([A-Za-z0-9_-]+)/.exec(text);
-    if (fromUrl) return fromUrl[1];
-    return /^[A-Za-z0-9_-]+$/.test(text) ? text : "";
-  }
-
   function explainFailure(err) {
-    if (err instanceof ApiError) {
-      if (err.status === 401 || err.status === 403) {
-        return sessionAuth()
-          ? "Tulip rejected this session's credentials. Reload a Tulip page in this tab, then try again."
-          : "Not authorised, and no session credentials have been captured yet. Open any Tulip page in this tab (a table works well), then come back and retry.";
-      }
-      if (err.status === 404) return "No table with that id in this workspace.";
-      if (err.status === 400) return `Tulip rejected the query. ${err.message}`;
+    if (err.status === 401 || err.status === 403) {
+      return sessionAuth()
+        ? "Tulip rejected this session's credentials. Reload a Tulip page in this tab, then try again."
+        : "Not authorised, and no session credentials have been captured yet. Open any Tulip page in this tab (a table works well), then come back and retry.";
     }
+    if (err.status === 404) return "No table with that id in this workspace.";
+    if (err.status === 400) return `Tulip rejected the query. ${err.message}`;
     return err.message || String(err);
   }
 
@@ -843,13 +777,6 @@
   const isEditing = () => state.editing || !state.query.id;
 
   // ── UI ──────────────────────────────────────────────────────────────────────
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-  }
 
   function select(className, options, value, onChange) {
     const sel = el("select", className);
@@ -2052,7 +1979,7 @@
 
   // ── Styles ──────────────────────────────────────────────────────────────────
 
-  const CSS = `
+  const STYLES = `
       #${CONTAINER_ID} { padding: 24px 40px; }
       #${CONTAINER_ID} .dq-disclaimer { background: #eef4fd; color: #45526b; border: 1px solid #c9dcf7; border-radius: 4px; padding: 8px 12px; margin-bottom: 16px; }
       #${CONTAINER_ID} .dq-banner { background: #fdecea; color: #b3261e; border: 1px solid #f5c6c2; border-radius: 4px; padding: 8px 12px; margin: 12px 0; }
@@ -2177,7 +2104,7 @@
   // ── Tab lifecycle ───────────────────────────────────────────────────────────
 
   function mount(container) {
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     container.appendChild(
       el(
         "div",

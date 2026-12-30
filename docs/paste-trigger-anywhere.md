@@ -624,10 +624,6 @@ read. The wrapper itself stays installed for the life of the page — Tulip may
 hold a reference to the wrapped function, so unwrapping is the riskier option.
 Nothing is written to the DOM or to storage, so there is nothing else to undo.
 
-Debug logging goes through `window.__tulbelt?.log?.('paste-trigger-anywhere', …)`
-from the isolated half and the `tulbelt:devlog` CustomEvent bridge from the MAIN
-half (see [devtools.md](./devtools.md)).
-
 ## Risks and honest limits
 
 - **Actions that referenced the old owner.** Moving a custom widget trigger to a
@@ -799,8 +795,8 @@ Small and named, rather than unknown:
 The report replaces the instance hostname with `your-instance.tulip.co`, but a
 tenant name appearing as plain text inside a captured payload is **not**
 detected — and a trigger payload always carries one, in `sourceCustomer`, plus
-app, workspace and user ids. The [devtools.md](./devtools.md) rule applies:
-chat or gitignored local notes only, never a tracked file.
+app, workspace and user ids. Keep it to chat or gitignored local notes, never a
+tracked file.
 
 ### Collecting one payload per surface
 

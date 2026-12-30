@@ -9,7 +9,9 @@
 //   * a `copy`/`cut` event — ordinary text selections and fields. Read at the
 //     bubble phase on window, after the page's own handlers have had their
 //     chance to setData(); if nobody did, the browser is about to copy the
-//     selection, so that is what gets recorded.
+//     selection, so that is what gets recorded. Tulip stops these events from
+//     most of its text boxes before they bubble that far, so the capture phase
+//     notes the selection for the ones that never arrive.
 //   * the page calling navigator.clipboard.write()/writeText() — how Tulip
 //     copies triggers. Only visible from the page's world; see
 //     clipboard-history-main.js, which forwards those here.
@@ -76,7 +78,7 @@
     },
   };
 
-  const CSS = `
+  const STYLES = `
     #${POPOVER_ID} {
       position: fixed;
       z-index: 100000;
@@ -267,18 +269,28 @@
 
   function selectedText() {
     const active = document.activeElement;
-    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) {
-      try {
-        // selectionStart throws on input types that have no text selection.
-        return active.value.slice(active.selectionStart, active.selectionEnd);
-      } catch (_) {
-        return "";
-      }
+    // Null for input types with no selection API, such as number. The document's
+    // selection has the text of those.
+    if (typeof active?.selectionStart === "number") {
+      return active.value.slice(active.selectionStart, active.selectionEnd);
     }
     return String(document.getSelection() ?? "");
   }
 
+  let bubbled = null;
+
+  // The selection is read now because a cut has removed it by the time the event
+  // is over. Only then is it known whether onCopyOrCut got the event, or whether
+  // a handler cancelled it to copy something else.
+  function onCopyOrCutCapture(event) {
+    const text = selectedText();
+    setTimeout(() => {
+      if (event !== bubbled && !event.defaultPrevented) record({ op: event.type, text });
+    });
+  }
+
   function onCopyOrCut(event) {
+    bubbled = event;
     let text = "";
     let html = "";
     try {
@@ -584,10 +596,12 @@
     onEnable() {
       enabled = true;
       document.documentElement.setAttribute(ENABLED_ATTR, "true");
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       chrome.storage.onChanged.addListener(onStorageChanged);
       chrome.storage.local.remove(LEGACY_HISTORY_KEY).catch(() => {});
       loadEntries();
+      window.addEventListener("copy", onCopyOrCutCapture, true);
+      window.addEventListener("cut", onCopyOrCutCapture, true);
       window.addEventListener("copy", onCopyOrCut);
       window.addEventListener("cut", onCopyOrCut);
       document.addEventListener(COPY_EVENT, onPageWrite);
@@ -600,8 +614,11 @@
       observer.stop();
       document.documentElement.removeAttribute(ENABLED_ATTR);
       chrome.storage.onChanged.removeListener(onStorageChanged);
+      window.removeEventListener("copy", onCopyOrCutCapture, true);
+      window.removeEventListener("cut", onCopyOrCutCapture, true);
       window.removeEventListener("copy", onCopyOrCut);
       window.removeEventListener("cut", onCopyOrCut);
+      bubbled = null;
       document.removeEventListener(COPY_EVENT, onPageWrite);
       unhookOwnWrites();
       closePopover();

@@ -43,7 +43,7 @@
   // `field-sizing: content` is Chrome 123+. Where it is unsupported the
   // declaration is simply dropped and the input keeps its default intrinsic
   // width — no JS fallback, and nothing that can throw.
-  const CSS = `
+  const STYLES = `
       ${SCOPE} ${INPUT} {
         field-sizing: content;
         width: auto !important;
@@ -95,7 +95,7 @@
 
   registerToggle(FEATURE_ID, {
     onEnable() {
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       document.addEventListener("mouseover", onMouseOver, true);
     },
     onDisable() {

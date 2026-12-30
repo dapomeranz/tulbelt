@@ -14,7 +14,7 @@ instead: the opt-in toggles first, then an "On by default" section holding the
 ones that ship on, each run alphabetical by `name`. (The headings below are this
 page's own titles, so its order and the popup's are close but not identical.)
 
-### App list Created/Completed columns — `app-list-date-columns` · **default: on**
+### App list Created/Completed columns — `app-list-date-columns` · **default: off**
 
 On app/folder list pages, adds **Created** and **Last Completed** columns after
 **Last Modified**. Those dates aren't in the DOM — they live in the JSON the page
@@ -60,7 +60,7 @@ re-copied trigger pastes as the original did. The list lives in
 button but keeps the list. The main-world capture wrapper stays installed and
 inert when the toggle is off.
 
-### Collapse table rows — `collapse-tables-tile` · **default: off**
+### Collapse table rows — `collapse-tables-tile` · **default: on**
 
 On app version editor pages only (`/w/…/apps/…/versions/…` or
 `/apps/…/versions/…`), turns each row of
@@ -141,7 +141,7 @@ transparency would otherwise vanish against the dark header. The `history-search
 palette lives in a shadow root that none of this reaches, so its own stylesheet
 handles dark mode through `:host-context(html.tulbelt-dark)`.
 
-### Data queries — `data-queries` · **default: off**
+### Data queries — `data-queries` · **default: on**
 
 Adds a **Data Queries** tab to the Tulbelt page (account dropdown → **Tulbelt**;
 see [the shared page shell](#the-tulbelt-page-shell) below). Paste a table id —
@@ -363,17 +363,7 @@ long text is ellipsised to 320px with the full value on hover.
 
 Pagination, column selection, and CSV export are deliberately not built.
 
-### Dev Tools (agent debugging) — `dev-tools` · **default: off** · **developer-only**
-
-Hidden from the popup unless developer mode is on. Defines `window.__tulbelt`
-in the extension's isolated world with logging and DOM-inspection helpers
-(`log`, `snapshot`, `tree`, `watch`) used by coding agents debugging toggles
-without browser access. Run `__tulbelt.copy()` in the DevTools console (with
-the context dropdown set to **Tulbelt**) to copy a JSON report with the tenant
-hostname redacted. Never touches the page; disabling stops all watchers and
-clears the buffer. Workflow and API: [devtools.md](./devtools.md).
-
-### Disable hover tooltips — `disable-tooltips` · **default: off**
+### Disable hover tooltips — `disable-tooltips` · **default: on**
 
 Suppresses the tooltip pop-ups on hover-only action buttons (cut, copy, etc.)
 while leaving toolbar button tooltips intact.
@@ -456,9 +446,7 @@ rendering never becomes the cached answer.
 Flattening is all-or-nothing: a menu that reads as empty never opened, so unless
 _every_ dropdown is known the header is left exactly as Tulip drew it and nothing
 is cached. Flattening the readable menus around an unread one produces a
-half-done nav that reads as a bug — worse than not flattening at all. Set the
-developer-only `dev-tools` toggle to record what was read; entries are tagged
-`flatten-top-menu` in a `__tulbelt.copy()` report.
+half-done nav that reads as a bug — worse than not flattening at all.
 
 A dropdown's parent link is kept only when its own destination isn't already one
 of its children, which is why "Shop floor" disappears (same page as its
@@ -534,16 +522,6 @@ trigger to read its hierarchy and patch the label, so variables chosen before
 the toggle ran are expanded too. Skips top-level variables and already-patched
 buttons.
 
-### Fuzzy expression autocomplete — `expression-editor-fuzzy` · **default: off** · **developer-only**
-
-Hidden from the popup unless developer mode is on (five quick clicks on the
-popup title). In the formula/expression editor popup, replaces the "starts with" filtering of
-suggestions with a case-insensitive substring (contains) match. Typing `User.`
-surfaces `@Table record.Current User.ID` etc. Arrow keys / Enter / click work
-as before. The heaviest feature in the extension: a two-world (isolated + MAIN)
-script pair that reads Tulip's full suggestion catalog from React fibers. Deep
-dive: [expression-editor-fuzzy-main.md](./expression-editor-fuzzy-main.md).
-
 ### Hide base layout triggers — `hide-view-only-triggers` · **default: off**
 
 In the trigger editor, hides inherited base-layout triggers (lock icon, no
@@ -560,10 +538,64 @@ header, subheader row (breadcrumbs, Run/Publish), and Add/Icons palette.
 In the app editor context pane, hides deprecated tiles: Step cycle time, Step
 comments, Process cycle time, and App comments.
 
-### Move variables to toolbar — `move-variables-to-toolbar` · **default: off**
+### Improved expression editor — `expression-editor-fuzzy` · **default: off**
+
+Wherever Tulip shows an expression read-only (the boxes in the trigger editor,
+and the preview when hovering a widget property such as Enabled state), lays a
+long one out one condition per line and adds a **Copy** button. The copied text
+has the `@` in front of each reference and the function names in capitals, so it
+pastes into another expression with its references linked. An expression that
+already has typed-in line breaks keeps them.
+
+In the popup where you type, suggestions match any part of a name rather than
+only its start, by every word typed: `order stat` finds
+`@Table record.Order.Status`. Ctrl+Enter (Cmd+Enter on Mac) saves. The
+expressions themselves are never changed. How it works:
+[expression-editor-fuzzy-main.md](./expression-editor-fuzzy-main.md).
+
+### Improved pending approvals — `submitted-pending-approvals` · **default: on**
+
+On the Pending Approvals page, adds a pill beside the heading that switches
+between **Pending my approval** (Tulip's own list) and **Submitted by me**: the
+apps you submitted that still have at least one sign-off pending, from anyone.
+Tulip's list drops an app once you've approved it yourself, so this is where to
+see who you're still waiting on. Each card links to the app's versions and shows
+every approval with its status.
+
+The second list isn't in the page, so it is read from Tulip's apps API as the
+signed-in user. The user and workspace ids that takes come off Tulip's own
+requests, seen by a `world: "MAIN"` half
+(`toggles/submitted-pending-approvals-main.js`). Switching the toggle off removes
+the pill and shows Tulip's list again.
+
+### Move variables to toolbar — `move-variables-to-toolbar` · **default: on**
 
 Hides the Variables tile in the app editor context pane and mirrors its Edit
 button into the top toolbar.
+
+### Next/Back in trigger editor — `trigger-next-back` · **default: off**
+
+Adds **‹ Back**, "2 of 14" and **Next ›** to the bottom of the trigger editor, to
+read through a list of triggers without closing each one to open the next. The
+context pane's trigger lists stay mounted behind the editor, so a move is what a
+person does by hand: click the editor's own X, wait for it to be gone, and call
+the function the next row runs when it is clicked. A move takes about 0.6 s,
+nearly all of it Tulip's fade and fetch.
+
+The buttons never leave the triggers that fire on the same event. A list's
+heading doesn't say that much ("Machines & devices" holds every device on the
+step, "Timers" every interval), so `toggles/trigger-next-back-main.js` (MAIN
+world) looks each listed trigger up in the page's client-side `Triggers`
+collection and keeps those with the same parent (app, step or widget) and the
+same event, arguments included. A base layout's triggers, which Tulip lists
+inside each step, are therefore their own stack, and so are two timers with
+different intervals.
+
+Unsaved changes, by Tulip's own `hasUnsavedChanges`, turn the buttons off. Even
+if that were wrong, the X asks before discarding. A view-only trigger has no
+footer, so there the buttons get a bar of their own. There are no buttons on a
+trigger that is alone on its event, a new trigger, or one opened while the pane
+is showing a different list.
 
 ### Option Sets builder — `option-sets-builder` · **default: on**
 
@@ -592,7 +624,7 @@ have produced. Deliberately no reverse flow: existing static values are never
 re-displayed as option sets.
 Design: `docs/superpowers/specs/2026-07-26-option-sets-builder-design.md`.
 
-### Paste trigger anywhere — `paste-trigger-anywhere` · **default: off**
+### Paste trigger anywhere — `paste-trigger-anywhere` · **default: on**
 
 Adds a paste icon beside every trigger list heading — App started / Completed / Cancelled, a step's On
 step enter / On step exit / Timers / Machines & devices, and a widget's or
@@ -620,6 +652,18 @@ Note that Tulip creates the pasted trigger **on paste**, server-side, before the
 trigger editor opens — there is no save to confirm it, so an unwanted paste is a
 real record to delete. Deep dive:
 [paste-trigger-anywhere.md](./paste-trigger-anywhere.md).
+
+### Quick search history (⌘K / Ctrl+K) — `history-search` · **default: on**
+
+Remembers the last 100 apps, tables, and connector functions you open and adds a
+**⌘K** (Ctrl+K on Windows/Linux) palette to jump back to any of them by name or
+folder. Enter opens the choice in the current tab, Ctrl/Cmd+Enter in a new one. A
+search button in the top navbar opens the same palette. It only lists what was
+opened on the Tulip instance you're on.
+
+The list lives in `chrome.storage.local` under its own key (`tulbelt:history`).
+Switching the toggle off stops recording and gives the shortcut back to the
+browser, but keeps the list. Deep dive: [history-search.md](./history-search.md).
 
 ### Record history — `record-history` · **default: on**
 
@@ -759,10 +803,33 @@ table opened, so Tulip booted again and resumed its session each time, and it
 left an unsorted duplicate entry that made Back "go to itself"; it was also the
 only use of the `webNavigation` permission, which is gone with it.
 
-### Strip "Tulip | " from tab titles — `strip-tab-title-prefix` · **default: off**
+### Strip "Tulip | " from tab titles — `strip-tab-title-prefix` · **default: on**
 
 Removes the leading "Tulip | " prefix from browser tab/window titles so the
 page-specific name shows first.
+
+### Trigger clause controls — `trigger-clause-controls` · **default: off**
+
+In the trigger editor, for a trigger with more than one If/Then clause, adds a
+column of buttons to the right of each clause under Tulip's Duplicate and Delete:
+go to the previous or next clause, move the clause up or down one place, and
+minimize it to its "If … conditions are met" line with a count of what is inside.
+The column sticks below the pinned "When" line, so it is in reach from anywhere
+in a long clause. A view-only trigger gets the same buttons without the two that
+move.
+
+Moving calls the `onReorderClauses` that Tulip's drag and drop calls, so it is an
+unsaved change like any other. Two things about Tulip's editor shape the rest:
+
+- Actions are only drawn near the screen, so clauses change height during a
+  scroll. Scrolling re-aims every frame until the layout is still, instead of
+  using `scrollIntoView`.
+- Actions off screen are replaced by a blank of the height Tulip measures. A
+  minimized clause is therefore clipped and never `display: none`, which measures
+  0 and can leave its actions blank after it is expanded.
+
+Minimizing lasts until the trigger is closed. Pressing Save expands every clause,
+so that a field Tulip rejects isn't hidden.
 
 ### Visual filters editor — `filters-builder` · **default: on**
 
@@ -832,7 +899,7 @@ choice, and the Back bar already says Tulbelt. Turning off the toggle for the ta
 you're currently looking at falls back to the first remaining tab (and takes the
 URL with it) rather than leaving an empty panel.
 
-Current pages: [Data queries](#data-queries--data-queries--default-off)
+Current pages: [Data queries](#data-queries--data-queries--default-on)
 (`order: 10`), [Record history](#record-history--record-history--default-on)
 (`order: 15`) and [Option Sets](#option-sets-builder--option-sets-builder--default-on)
 (`order: 20`). Data Queries leads, so it is also the tab the page opens on when

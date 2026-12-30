@@ -5,10 +5,11 @@
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "assist": { "enabled": false },
   "html": { "linter": { "enabled": false } },
+  "javascript": { "globals": ["chrome"] },
   "linter": {
     "rules": {
       "complexity": { "noCommaOperator": "off", "useOptionalChain": "off" },
-      "correctness": { "noUnusedFunctionParameters": "off" },
+      "correctness": { "noUndeclaredVariables": "error", "noUnusedFunctionParameters": "off" },
       "style": { "noDescendingSpecificity": "off", "useTemplate": "off" },
       "suspicious": { "useIterableCallbackReturn": "off" }
     }

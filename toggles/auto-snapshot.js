@@ -13,8 +13,10 @@
 // that and stops, so a snapshot never completes after the toggle goes off.
 
 (() => {
+  const { registerToggle, storageLocal, isContextValid, isContextInvalidatedError } =
+    window.__tulbeltLib;
+
   const FEATURE_ID = "auto-snapshot";
-  const TOGGLES_KEY = "toggles";
   const STATE_KEY = "autoSnapshotState";
   const URL_PATTERN =
     /^https?:\/\/([^.]+)\.(?:tulip\.co|dmgmori-tulip\.com)(?:\/w\/[^/]+)?\/apps\/([^/]+)\/versions(\/|$)/;
@@ -25,7 +27,6 @@
   const RETRY_AFTER_MS = 60 * 1000;
   const ACTIVITY_EVENTS = ["mousemove", "mousedown", "keydown", "wheel", "touchstart", "scroll"];
 
-  let enabled = false;
   let run = 0;
   let currentAppId = null;
   let lastActivityAt = 0;
@@ -37,29 +38,6 @@
   let urlPollHandle = null;
   let busy = false;
   let saving = Promise.resolve();
-
-  /** MV3 content scripts usually expose `chrome.storage`; Firefox / some builds use `browser`. */
-  function storageLocal() {
-    return globalThis.chrome?.storage?.local ?? globalThis.browser?.storage?.local ?? null;
-  }
-
-  // When the extension is reloaded/updated, content scripts in already-open
-  // tabs become orphaned: `chrome.runtime.id` goes undefined and any chrome.*
-  // call rejects with "Extension context invalidated." Detect this so we can
-  // shut down cleanly instead of spamming unhandled rejections from `tick`.
-  function isContextValid() {
-    try {
-      return Boolean(globalThis.chrome?.runtime?.id ?? globalThis.browser?.runtime?.id);
-    } catch {
-      return false;
-    }
-  }
-
-  function isContextInvalidatedError(err) {
-    return /Extension context invalidated|Extension manifest must request permission/i.test(
-      err?.message ?? "",
-    );
-  }
 
   function getAppId(url = location.href) {
     const m = URL_PATTERN.exec(url);
@@ -328,36 +306,5 @@
     currentAppId = null;
   }
 
-  async function syncFromStorage() {
-    const local = storageLocal();
-    if (!local || !isContextValid()) return;
-    let stored;
-    try {
-      ({ [TOGGLES_KEY]: stored = {} } = await local.get(TOGGLES_KEY));
-    } catch (err) {
-      if (isContextInvalidatedError(err)) {
-        stop();
-        return;
-      }
-      throw err;
-    }
-    const next = stored[FEATURE_ID] === true;
-    if (next === enabled) return;
-    enabled = next;
-    if (enabled) start();
-    else stop();
-  }
-
-  function watchToggleChanges() {
-    const onChanged = globalThis.chrome?.storage?.onChanged;
-    const browserChanged = globalThis.browser?.storage?.onChanged;
-    const subscribe = onChanged ?? browserChanged;
-    if (!subscribe) return;
-    subscribe.addListener((changes, area) => {
-      if (area === "local" && changes[TOGGLES_KEY]) void syncFromStorage();
-    });
-  }
-
-  void syncFromStorage().catch(() => {});
-  watchToggleChanges();
+  registerToggle(FEATURE_ID, { onEnable: start, onDisable: stop });
 })();

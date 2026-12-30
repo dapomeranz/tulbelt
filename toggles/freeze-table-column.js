@@ -25,7 +25,7 @@
 
   // z-index 1 on cells matches Tulip's own pinned ID cell. Headers stay on auto,
   // like its ID header: they're lifted as a row by their sticky parent.
-  const CSS = `
+  const STYLES = `
     [${FROZEN_ATTR}] [data-testid^="col-header-1-"],
     [${FROZEN_ATTR}] [data-testid^="table-row-"] > [data-testid^="table-cell-row-"]:nth-child(2) {
       position: sticky;
@@ -66,7 +66,7 @@
 
   registerToggle(FEATURE_ID, {
     onEnable() {
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       trackGrid();
       headerObserver.start();
     },

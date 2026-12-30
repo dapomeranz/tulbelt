@@ -101,7 +101,7 @@
   // While a flow is active, hide the row's static type/value controls
   // (rendered asynchronously after we select Static value) — but never the
   // sibling div holding the datasource selector and our pickers.
-  const CSS = `
+  const STYLES = `
       ${DS_SELECT}[${REAL_ATTR}] { display: none !important; }
       [${FLOW_ATTR}] div.imports-triggers-editor-client-styles--triggerItemStyles:not(:has(${DS_SELECT})) { display: none !important; }
       select[${PICKER_ATTR}] { margin-left: 5px; max-width: 240px; }
@@ -426,7 +426,7 @@
   }
 
   function start() {
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     observer = new MutationObserver(scheduleEnsure);
     // attributeFilter: React flips validity styling by rewriting class on the
     // real select in place — a childList-only observer never sees that.

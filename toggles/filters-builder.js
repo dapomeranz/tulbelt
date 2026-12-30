@@ -65,7 +65,7 @@
   // auto-collected without leaking.
   const trackedRows = new WeakMap();
 
-  const CSS = `
+  const STYLES = `
     [${HIDDEN_ROW_ATTR}="true"] {
       display: none !important;
     }
@@ -723,7 +723,7 @@
 
   registerToggle(FEATURE_ID, {
     onEnable() {
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       reconcile();
       startObserver();
     },

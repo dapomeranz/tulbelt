@@ -49,6 +49,35 @@ if (missing.length) {
   process.exit(1);
 }
 
+// ...and the reverse: a toggle script the manifest doesn't list never runs.
+const unlisted = files.filter((f) => f.startsWith("toggles/") && !referenced.includes(f));
+if (unlisted.length) {
+  console.error(`Not listed in manifest.json, so never loaded:\n  ${unlisted.join("\n  ")}`);
+  process.exit(1);
+}
+
+// Every content_scripts entry repeats the same site lists, since a manifest has
+// no way to share them. A site added to some entries but not others would leave
+// half the toggles running there, so they must all match the first.
+const [firstEntry, ...otherEntries] = manifest.content_scripts;
+const siteDiffs = otherEntries.flatMap((entry, i) =>
+  ["matches", "exclude_matches"].flatMap((key) => {
+    const want = new Set(firstEntry[key]);
+    const have = new Set(entry[key]);
+    const where = `content_scripts[${i + 1}].${key}`;
+    return [
+      ...[...want.difference(have)].map((site) => `${where} is missing ${site}`),
+      ...[...have.difference(want)].map(
+        (site) => `${where} has ${site}, content_scripts[0] doesn't`,
+      ),
+    ];
+  }),
+);
+if (siteDiffs.length) {
+  console.error(`manifest.json site lists differ:\n  ${siteDiffs.join("\n  ")}`);
+  process.exit(1);
+}
+
 // Minimal zip writer: deflated entries plus a central directory. Timestamps are
 // pinned to 1980-01-01 so the same sources always produce the same zip.
 const DOS_TIME = 0;

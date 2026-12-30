@@ -26,7 +26,8 @@ every toggle back to how it ships. A few examples of what's in there:
 - **Dark mode** — a filter-inversion dark theme for tulip.co.
 - **Copy/Cut in widget menu** — adds Copy/Cut to the app editor canvas menu.
 - **Visual filters editor** — a row-per-filter builder for connector `filters`.
-- **Fuzzy expression autocomplete** — substring matching in the formula editor.
+- **Improved expression editor** — expressions laid out one condition per line,
+  a Copy button, and suggestions that match any part of a name.
 
 The full, authoritative list lives in [`features.js`](./features.js) and is
 rendered automatically in the popup — no list here to drift out of date. For a

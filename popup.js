@@ -1,18 +1,12 @@
 import {
-  getDeveloperMode,
   getPopupFeatures,
   getToggles,
   isExtraFeature,
   restoreDefaults,
-  setDeveloperMode,
   setToggle,
   setToggles,
 } from "./features.js";
 import { EDITION } from "./edition.js";
-
-const DEV_MODE_CLICKS = 5;
-const DEV_MODE_CLICK_WINDOW_MS = 2000;
-const DEFAULT_TAGLINE = "tulip.co tweaks";
 
 const featureTemplate = document.createElement("template");
 featureTemplate.innerHTML = `
@@ -142,10 +136,10 @@ function createSectionLabel(section) {
 // when it leads the list: the "On by default" line below it reads as
 // "everything below ships on", so the rows above need no heading of their own.
 // Extras always get one, so they don't read as part of the core list.
-function buildPopupFeatures(toggles, showDeveloperFeatures) {
+function buildPopupFeatures(toggles) {
   const nodes = [];
   let previous = null;
-  for (const feature of getPopupFeatures({ showDeveloperFeatures })) {
+  for (const feature of getPopupFeatures()) {
     const section = sectionOf(feature);
     if (section !== previous && (previous !== null || section !== "off")) {
       nodes.push(createSectionLabel(section));
@@ -157,8 +151,7 @@ function buildPopupFeatures(toggles, showDeveloperFeatures) {
 }
 
 // Only ever runs with the list unfiltered (the links hide during a search), so
-// this is every row the popup is showing — which can never include a
-// developer-only feature, as those aren't rendered outside developer mode.
+// this is every row the popup is showing.
 function turnAllOff(list) {
   const updates = {};
   for (const node of list.querySelectorAll(".feature")) {
@@ -170,8 +163,7 @@ function turnAllOff(list) {
 
 // Writes every feature's declared default back to storage, then mirrors the
 // result onto the switches. Reads from the returned map rather than the node's
-// own state because a restore can flip rows in either direction, and because
-// developer-only rows are forced off in storage regardless of their default.
+// own state because a restore can flip rows in either direction.
 async function applyDefaults(list) {
   const defaults = await restoreDefaults();
   for (const node of list.querySelectorAll(".feature")) {
@@ -219,40 +211,10 @@ function filterFeatures(query, list, noResults) {
   list.hidden = visibleFeatures === 0;
 }
 
-function bindDeveloperModeUnlock(onChange) {
-  const title = document.querySelector(".header-brand h1");
-  if (!title) return;
-
-  let clicks = 0;
-  let resetTimer = null;
-
-  title.addEventListener("click", async () => {
-    clicks += 1;
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => {
-      clicks = 0;
-    }, DEV_MODE_CLICK_WINDOW_MS);
-
-    if (clicks < DEV_MODE_CLICKS) return;
-    clicks = 0;
-    clearTimeout(resetTimer);
-
-    const next = !(await getDeveloperMode());
-    await setDeveloperMode(next);
-    onChange(next);
-  });
-}
-
-function setDeveloperModeSubtitle(enabled) {
-  const subtitle = document.querySelector(".subtitle");
-  if (!subtitle) return;
-  const tagline = EDITION.tagline ?? DEFAULT_TAGLINE;
-  subtitle.textContent = enabled ? `${tagline} · developer` : tagline;
-}
-
-function renderEditionName() {
+function renderEdition() {
   const title = document.querySelector(".header-brand h1");
   title.textContent = EDITION.name;
+  if (EDITION.tagline) document.querySelector(".subtitle").textContent = EDITION.tagline;
   if (!EDITION.badge) return;
   const badge = document.createElement("span");
   badge.className = "edition-badge";
@@ -261,17 +223,15 @@ function renderEditionName() {
 }
 
 async function render() {
-  renderEditionName();
+  renderEdition();
 
-  const developerMode = await getDeveloperMode();
   const toggles = await getToggles();
   const list = document.getElementById("toggles");
   const search = document.getElementById("feature-search");
   const noResults = document.getElementById("no-results");
   const bulkActions = document.querySelector(".bulk-actions");
 
-  setDeveloperModeSubtitle(developerMode);
-  list.replaceChildren(...buildPopupFeatures(toggles, developerMode));
+  list.replaceChildren(...buildPopupFeatures(toggles));
 
   const applyFilter = () => {
     filterFeatures(search.value, list, noResults);
@@ -302,13 +262,6 @@ async function render() {
       chrome.tabs.create({ url: link.href });
     });
   }
-
-  bindDeveloperModeUnlock(async (enabled) => {
-    setDeveloperModeSubtitle(enabled);
-    const nextToggles = await getToggles();
-    list.replaceChildren(...buildPopupFeatures(nextToggles, enabled));
-    applyFilter();
-  });
 }
 
 render();

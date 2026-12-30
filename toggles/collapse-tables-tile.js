@@ -60,7 +60,7 @@
 //   data attribute and shown only when collapsed.
 
 (() => {
-  const { registerToggle, ensureStyles, removeStyles } = window.__tulbeltLib;
+  const { registerToggle, onNavigate, ensureStyles, removeStyles } = window.__tulbeltLib;
 
   const FEATURE_ID = "collapse-tables-tile";
   const STYLE_ID = "tulbelt-collapse-tables-tile-styles";
@@ -93,27 +93,7 @@
     return APP_EDITOR_PATH_RE.test(location.pathname || "");
   }
 
-  function installHistoryLocationHooks() {
-    window.addEventListener("popstate", () => queueMicrotask(onLocationMaybeChanged));
-    window.addEventListener("tulbelt:navigate", () => queueMicrotask(onLocationMaybeChanged));
-    if (window.__tulbeltHistoryHooked) return;
-    window.__tulbeltHistoryHooked = true;
-    const { pushState, replaceState } = history;
-    history.pushState = function patchedPushState(...args) {
-      const r = pushState.apply(this, args);
-      window.dispatchEvent(new CustomEvent("tulbelt:navigate"));
-      return r;
-    };
-    history.replaceState = function patchedReplaceState(...args) {
-      const r = replaceState.apply(this, args);
-      window.dispatchEvent(new CustomEvent("tulbelt:navigate"));
-      return r;
-    };
-  }
-
-  installHistoryLocationHooks();
-
-  const CSS = `
+  const STYLES = `
 [${TILE_ATTR}="true"] {
   overflow-x: clip;
 }
@@ -457,7 +437,7 @@
     }
   }
 
-  function onLocationMaybeChanged() {
+  function onLocationChanged() {
     if (!active) return;
     applyAll();
   }
@@ -473,10 +453,12 @@
     observer = null;
   }
 
+  onNavigate(onLocationChanged);
+
   registerToggle(FEATURE_ID, {
     onEnable() {
       active = true;
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       document.addEventListener("click", onClick, true);
       document.addEventListener("input", onSearchInput, true);
       document.addEventListener("search", onSearchInput, true);

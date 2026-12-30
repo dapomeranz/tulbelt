@@ -1,6 +1,6 @@
 # App & Table history search (`history-search.js`)
 
-Toggle `history-search` ("App & Table History (⌘K / Ctrl+K)"). One isolated-world
+Toggle `history-search` ("Quick Search History (⌘K / Ctrl+K)"). One isolated-world
 content script that logs the apps and tables you open and adds a **⌘K/Ctrl+K**
 search palette to jump back to any of them. Ships on by default.
 
@@ -87,7 +87,7 @@ secondary gray line under each name.
 
 ## Revert (toggle off)
 
-`syncFromStorage()` removes the keydown listener, disconnects the observers,
+`stop()` removes the keydown listener, disconnects the observers,
 clears the poll interval, removes the navbar search button, and removes the
 shadow-DOM host — the hotkey returns to its native browser behavior with no page
 reload. Recorded history is **left in storage** (it's data, not a page

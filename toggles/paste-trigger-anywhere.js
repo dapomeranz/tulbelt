@@ -35,10 +35,9 @@
 // where an empty object does not.
 
 (() => {
-  const { addedNodesObserver, ensureStyles, removeStyles } = window.__tulbeltLib;
+  const { registerToggle, addedNodesObserver, ensureStyles, removeStyles } = window.__tulbeltLib;
 
   const FEATURE_ID = "paste-trigger-anywhere";
-  const STORAGE_KEY = "toggles";
 
   const ENABLED_ATTR = "data-tulbelt-pta-enabled";
   const BUTTON_ATTR = "data-tulbelt-pta-paste";
@@ -95,7 +94,7 @@
   // square — the disc the size of the "+" button's own wrapper beside it, glyph
   // centred in it, centred on the row so the two line up. The failure state is
   // the one thing allowed to widen past it.
-  const CSS = `
+  const STYLES = `
     button[${BUTTON_ATTR}] {
       display: inline-flex;
       align-items: center;
@@ -189,6 +188,7 @@
     return button;
   }
 
+  let switchedOn = false; // the toggle itself; `active` also needs the editor open
   let active = false;
   let observer = null;
 
@@ -359,7 +359,7 @@
   function enable() {
     if (active) return;
     active = true;
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     document.addEventListener(RESULT_EVENT, onResult, true);
     observer = addedNodesObserver(GROUP_SEL + ", " + SECTION_SEL, scan);
     observer.start();
@@ -382,24 +382,25 @@
     } catch (_) {}
   }
 
-  // Read raw storage rather than using registerToggle: this also has to mirror
-  // the state to <html> for the main-world half and re-check the editor path.
-  async function syncFromStorage() {
-    let stored = {};
-    try {
-      const raw = await chrome.storage.local.get(STORAGE_KEY);
-      if (raw && typeof raw[STORAGE_KEY] === "object") stored = raw[STORAGE_KEY];
-    } catch (_) {
-      return;
-    }
-    const next = stored[FEATURE_ID] === true && EDITOR_PATH.test(location.pathname);
+  // On only while the toggle is on *and* the tab is in the editor, so this runs
+  // on a toggle change and on a URL change. The flag mirrors the answer to
+  // <html> for the main-world half.
+  function sync() {
+    const next = switchedOn && EDITOR_PATH.test(location.pathname);
     setFlag(next);
     if (next) enable();
     else disable();
   }
 
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes[STORAGE_KEY]) syncFromStorage();
+  registerToggle(FEATURE_ID, {
+    onEnable() {
+      switchedOn = true;
+      sync();
+    },
+    onDisable() {
+      switchedOn = false;
+      sync();
+    },
   });
 
   // The editor is a single-page app: the step (and therefore the step id the
@@ -409,8 +410,8 @@
     if (location.href === lastUrl) return;
     lastUrl = location.href;
     if (active) removeButtons();
-    syncFromStorage();
+    sync();
   }, 700);
 
-  syncFromStorage();
+  sync();
 })();

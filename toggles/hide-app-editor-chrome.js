@@ -2,7 +2,8 @@
 // `[data-testid="tulip-header"]`, subheader row, and Add/Icons palette strip.
 
 (() => {
-  const { registerToggle, addedNodesObserver, ensureStyles, removeStyles } = window.__tulbeltLib;
+  const { registerToggle, addedNodesObserver, onNavigate, ensureStyles, removeStyles } =
+    window.__tulbeltLib;
 
   const FEATURE_ID = "hide-app-editor-chrome";
   const STYLE_ID = "tulbelt-hide-app-editor-chrome-styles";
@@ -15,26 +16,6 @@
   function isAppEditorUrl() {
     return APP_EDITOR_PATH_RE.test(location.pathname || "");
   }
-
-  function installHistoryLocationHooks() {
-    window.addEventListener("popstate", () => queueMicrotask(onLocationMaybeChanged));
-    window.addEventListener("tulbelt:navigate", () => queueMicrotask(onLocationMaybeChanged));
-    if (window.__tulbeltHistoryHooked) return;
-    window.__tulbeltHistoryHooked = true;
-    const { pushState, replaceState } = history;
-    history.pushState = function patchedPushState(...args) {
-      const r = pushState.apply(this, args);
-      window.dispatchEvent(new CustomEvent("tulbelt:navigate"));
-      return r;
-    };
-    history.replaceState = function patchedReplaceState(...args) {
-      const r = replaceState.apply(this, args);
-      window.dispatchEvent(new CustomEvent("tulbelt:navigate"));
-      return r;
-    };
-  }
-
-  installHistoryLocationHooks();
 
   function markSubheaderRow() {
     const subheader = document.querySelector('[data-testid="subheader"]');
@@ -69,7 +50,7 @@
     markPaletteRow();
   }
 
-  function onLocationMaybeChanged() {
+  function onLocationChanged() {
     if (!active) return;
     applyAll();
   }
@@ -89,6 +70,8 @@
   ].join(", ");
 
   const observer = addedNodesObserver(CHROME_SELECTOR, applyAll);
+
+  onNavigate(onLocationChanged);
 
   registerToggle(FEATURE_ID, {
     onEnable() {

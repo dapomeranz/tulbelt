@@ -28,7 +28,7 @@
   const UNIT_SEL = ".imports-triggers-editor-client-styles--triggerUnitStyles";
   const FIELD_SEL = "select, input, textarea";
 
-  const CSS = `
+  const STYLES = `
     .action-body .imports-triggers-editor-client-styles--triggerUnitStyles {
       display: flex !important;
       width: 100% !important;
@@ -128,7 +128,7 @@
   registerToggle(FEATURE_ID, {
     onEnable() {
       active = true;
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       alignAll();
       startObserver();
     },

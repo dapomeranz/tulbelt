@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tulbelt",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Quality-of-life toggles for tulip.co.",
   "permissions": ["declarativeNetRequestWithHostAccess", "storage"],
   "host_permissions": ["*://*.tulip.co/*", "*://*.dmgmori-tulip.com/*"],
@@ -21,7 +21,10 @@
         "*://university.tulip.co/*",
         "*://library.tulip.co/*",
         "*://gxp-docs.tulip.co/*",
-        "*://engage.tulip.co/*"
+        "*://engage.tulip.co/*",
+        "*://download.tulip.co/*",
+        "*://architecture.tulip.co/*",
+        "*://travel.tulip.co/*"
       ],
       "js": ["toggles/lib.js", "toggles/dark-mode.js"],
       "run_at": "document_start"
@@ -37,11 +40,13 @@
         "*://university.tulip.co/*",
         "*://library.tulip.co/*",
         "*://gxp-docs.tulip.co/*",
-        "*://engage.tulip.co/*"
+        "*://engage.tulip.co/*",
+        "*://download.tulip.co/*",
+        "*://architecture.tulip.co/*",
+        "*://travel.tulip.co/*"
       ],
       "js": [
         "toggles/tulbelt-page.js",
-        "toggles/devtools.js",
         "toggles/reorder-row-buttons.js",
         "toggles/auto-snapshot.js",
         "toggles/hide-legacy.js",
@@ -73,7 +78,8 @@
         "toggles/freeze-table-column.js",
         "toggles/clipboard-history.js",
         "toggles/table-default-sort.js",
-        "toggles/dev-probe.js"
+        "toggles/trigger-next-back.js",
+        "toggles/trigger-clause-controls.js"
       ],
       "run_at": "document_idle"
     },
@@ -88,7 +94,10 @@
         "*://university.tulip.co/*",
         "*://library.tulip.co/*",
         "*://gxp-docs.tulip.co/*",
-        "*://engage.tulip.co/*"
+        "*://engage.tulip.co/*",
+        "*://download.tulip.co/*",
+        "*://architecture.tulip.co/*",
+        "*://travel.tulip.co/*"
       ],
       "js": ["toggles/context-menu-copy-cut.js", "toggles/snap-to-grid.js"],
       "run_at": "document_idle",
@@ -105,12 +114,17 @@
         "*://university.tulip.co/*",
         "*://library.tulip.co/*",
         "*://gxp-docs.tulip.co/*",
-        "*://engage.tulip.co/*"
+        "*://engage.tulip.co/*",
+        "*://download.tulip.co/*",
+        "*://architecture.tulip.co/*",
+        "*://travel.tulip.co/*"
       ],
       "js": [
         "toggles/expression-editor-fuzzy-main.js",
         "toggles/filters-builder-main.js",
-        "toggles/record-history-main.js"
+        "toggles/record-history-main.js",
+        "toggles/trigger-next-back-main.js",
+        "toggles/trigger-clause-controls-main.js"
       ],
       "run_at": "document_idle",
       "world": "MAIN"
@@ -126,7 +140,10 @@
         "*://university.tulip.co/*",
         "*://library.tulip.co/*",
         "*://gxp-docs.tulip.co/*",
-        "*://engage.tulip.co/*"
+        "*://engage.tulip.co/*",
+        "*://download.tulip.co/*",
+        "*://architecture.tulip.co/*",
+        "*://travel.tulip.co/*"
       ],
       "js": [
         "toggles/app-list-date-columns-main.js",

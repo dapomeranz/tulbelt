@@ -32,7 +32,7 @@
 // moment, so we take the URL back for a short window after load.
 //
 (() => {
-  const { ensureStyles, removeStyles } = window.__tulbeltLib;
+  const { el, ensureStyles, removeStyles } = window.__tulbeltLib;
 
   const BASE_PATH = "/tulbelt";
   const MENU_LI_ATTR = "data-tulbelt-page-menu-item";
@@ -108,13 +108,6 @@
   const pageForPath = (p = location.pathname) =>
     pages.find((page) => page.path === normalizePath(p)) || firstPage();
 
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-  }
-
   // ── Registry ────────────────────────────────────────────────────────────────
 
   function register(page) {
@@ -157,7 +150,7 @@
 
   // ── Styles ──────────────────────────────────────────────────────────────────
 
-  const CSS = `
+  const STYLES = `
       /* The dropdown item: the brand wrench in front of the label, so the row
          reads as ours among Tulip's own. Laying the anchor out as a flex row
          keeps it full-width — the hover fill still spans the whole row —
@@ -373,7 +366,7 @@
     if (!isFakePath()) lastRealPath = location.pathname;
     activeTabId = pageForPath().id;
     active = true;
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     claimTitle();
     syncPanel();
   }
@@ -491,7 +484,7 @@
   function start() {
     if (started) return;
     started = true;
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     coldLoadWanted = isFakePath();
     if (coldLoadWanted) {
       coldLoadGuardUntil = performance.now() + COLD_LOAD_GUARD_MS;

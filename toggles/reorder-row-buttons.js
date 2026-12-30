@@ -17,7 +17,7 @@
 
   // Middle cells default to a high order; first cell stays first and the last
   // two are pulled forward into slots 2 and 3.
-  const CSS = `
+  const STYLES = `
     [${REORDER_ATTR}="true"] > * { order: 5; }
     [${REORDER_ATTR}="true"] > :first-child { order: 1; }
     [${REORDER_ATTR}="true"] > :nth-last-child(2) { order: 2; }
@@ -106,7 +106,7 @@
 
   registerToggle(FEATURE_ID, {
     onEnable() {
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       applyToAll();
       observer.start();
     },

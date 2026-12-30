@@ -41,7 +41,7 @@
   // height (vertically tightened, no scrollbar) instead of overflowing.
   // Fixed column width: long query names truncate with an ellipsis rather
   // than widening the popper. Hovering shows the full name (title attr).
-  const CSS = `[${CONTAINER_ATTR}="1"] > button { font-size: 14px !important; margin-bottom: 6px !important; flex-shrink: 0 !important; max-width: 100% !important; box-sizing: border-box !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }`;
+  const STYLES = `[${CONTAINER_ATTR}="1"] > button { font-size: 14px !important; margin-bottom: 6px !important; flex-shrink: 0 !important; max-width: 100% !important; box-sizing: border-box !important; overflow: hidden !important; white-space: nowrap !important; text-overflow: ellipsis !important; }`;
 
   // Among open poppers, return the query picker's button column (the parent of
   // the "Create New Query" button), or null if no query popper is open yet.
@@ -187,7 +187,7 @@
 
   registerToggle(FEATURE_ID, {
     onEnable() {
-      ensureStyles(STYLE_ID, CSS);
+      ensureStyles(STYLE_ID, STYLES);
       applyToPresent();
       startObserver();
     },

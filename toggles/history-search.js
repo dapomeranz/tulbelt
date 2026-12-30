@@ -13,10 +13,16 @@
 // recorded history in storage — it is data, not a page mutation.
 
 (() => {
-  const { addedNodesObserver } = window.__tulbeltLib;
+  const {
+    registerToggle,
+    storageLocal,
+    isContextValid,
+    isContextInvalidatedError,
+    addedNodesObserver,
+    sameInstance,
+  } = window.__tulbeltLib;
 
   const FEATURE_ID = "history-search";
-  const TOGGLES_KEY = "toggles";
   const HISTORY_KEY = "tulbelt:history";
   const MAX_ENTRIES = 100;
   const POLL_MS = 700;
@@ -34,27 +40,6 @@
   let pollHandle = null;
   let settleTimer = null;
   let history = [];
-
-  // --- chrome.* robustness (mirrors auto-snapshot.js) -----------------------
-
-  /** MV3 content scripts usually expose `chrome.storage`; some builds use `browser`. */
-  function storageLocal() {
-    return globalThis.chrome?.storage?.local ?? globalThis.browser?.storage?.local ?? null;
-  }
-
-  function isContextValid() {
-    try {
-      return Boolean(globalThis.chrome?.runtime?.id ?? globalThis.browser?.runtime?.id);
-    } catch {
-      return false;
-    }
-  }
-
-  function isContextInvalidatedError(err) {
-    return /Extension context invalidated|Extension manifest must request permission/i.test(
-      err?.message ?? "",
-    );
-  }
 
   // --- page detection -------------------------------------------------------
 
@@ -317,16 +302,6 @@
     document.body.appendChild(host);
   }
 
-  // Only surface history from the instance you're currently on — never span
-  // across tulip.co instances (each subdomain is a separate instance).
-  function sameInstance(url) {
-    try {
-      return new URL(url, location.href).host === location.host;
-    } catch {
-      return false;
-    }
-  }
-
   function renderList() {
     const q = inputEl.value.trim().toLowerCase();
     // Hide the page you're already on — re-opening it is a no-op.
@@ -514,32 +489,21 @@
     closeOverlay();
   }
 
-  async function syncFromStorage() {
-    const local = storageLocal();
-    if (!local || !isContextValid()) return;
-    let next;
-    try {
-      const { [TOGGLES_KEY]: stored = {} } = await local.get(TOGGLES_KEY);
-      next = stored[FEATURE_ID] === true;
-    } catch (err) {
-      if (isContextInvalidatedError(err)) return stop();
-      throw err;
-    }
-    if (next === enabled) return;
-    enabled = next;
-    if (enabled) {
+  registerToggle(FEATURE_ID, {
+    async onEnable() {
+      enabled = true;
       await loadHistory();
-      start();
-    } else {
+      // Switched off while the history loaded.
+      if (enabled) start();
+    },
+    onDisable() {
+      enabled = false;
       stop();
-    }
-  }
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local") return;
-    if (changes[TOGGLES_KEY]) syncFromStorage();
-    else if (changes[HISTORY_KEY] && enabled) loadHistory();
+    },
   });
 
-  syncFromStorage();
+  // Another tab recorded something.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[HISTORY_KEY] && enabled) loadHistory();
+  });
 })();

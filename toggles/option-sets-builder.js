@@ -5,7 +5,7 @@
 // Tulbelt entry appear in and disappear from the account dropdown.
 //
 (() => {
-  const { registerToggle, ensureStyles, removeStyles } = window.__tulbeltLib;
+  const { registerToggle, el, ensureStyles, removeStyles } = window.__tulbeltLib;
 
   const FEATURE_ID = "option-sets-builder";
   const STYLE_ID = "tulbelt-osb-styles";
@@ -143,13 +143,6 @@
   }
 
   // ── Builder UI ──────────────────────────────────────────────────────────────
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-  }
 
   function typeLabel(id) {
     return DATA_TYPES.find((t) => t.id === id)?.label || id;
@@ -554,7 +547,7 @@
 
   // ── Styles ──────────────────────────────────────────────────────
 
-  const CSS = `
+  const STYLES = `
       #${CONTAINER_ID} { padding: 24px 40px; }
       #${CONTAINER_ID} h2 { font-size: 1.15em; margin: 0 0 12px; }
       #${CONTAINER_ID} .osb-disclaimer { background: #eef4fd; color: #45526b; border: 1px solid #c9dcf7; border-radius: 4px; padding: 8px 12px; margin-bottom: 16px; }
@@ -602,7 +595,7 @@
   // ── Tab lifecycle ───────────────────────────────────────────────────────────
 
   function mount(container) {
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     container.appendChild(
       el(
         "div",

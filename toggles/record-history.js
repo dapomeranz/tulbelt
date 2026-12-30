@@ -34,7 +34,8 @@
 // records, switch Tulip to it first.
 //
 (() => {
-  const { registerToggle, ensureStyles, removeStyles, sessionAuth } = window.__tulbeltLib;
+  const { registerToggle, el, ensureStyles, removeStyles, workspaceId, apiJson, parseTableId } =
+    window.__tulbeltLib;
 
   const FEATURE_ID = "record-history";
   const STYLE_ID = "tulbelt-rh-styles";
@@ -80,37 +81,6 @@
   };
 
   let root = null; // the mounted container, null while the tab is closed
-
-  // ── Session (the same borrowed credential Data Queries uses) ────────────────
-
-  function ambientWorkspaceId() {
-    const attr = document.documentElement.getAttribute("data-tulbelt-wsid");
-    if (attr) return attr;
-    try {
-      for (const entry of performance.getEntriesByType("resource")) {
-        const m = /\/api\/[^/]+\/v\d+\/w\/(\d+)\//.exec(entry.name);
-        if (m) return m[1];
-      }
-    } catch (_) {}
-    return "1";
-  }
-
-  async function apiJson(path) {
-    const url = `${location.origin}${path}`;
-    const base = { Accept: "application/json" };
-    const auth = sessionAuth();
-    const send = (headers) => fetch(url, { credentials: "include", headers });
-    let resp = await send(auth ? { ...base, Authorization: auth } : base);
-    // A sniffed header can be stale; cookies may carry the session on their own.
-    if (auth && (resp.status === 401 || resp.status === 403)) resp = await send(base);
-    if (!resp.ok) {
-      const body = await resp.text().catch(() => "");
-      const err = new Error(`API error ${resp.status}${body ? `: ${body.slice(0, 200)}` : ""}`);
-      err.status = resp.status;
-      throw err;
-    }
-    return resp.json();
-  }
 
   // ── Bridge to the MAIN world ────────────────────────────────────────────────
 
@@ -167,7 +137,7 @@
     let error = "";
     try {
       tables = listOf(
-        await apiJson(`/api/v3/w/${encodeURIComponent(ambientWorkspaceId())}/tables`),
+        await apiJson(`/api/v3/w/${encodeURIComponent(workspaceId())}/tables`),
         "tables",
         "items",
       )
@@ -222,7 +192,7 @@
     try {
       table.columns = columnsOf(
         await apiJson(
-          `/api/v3/w/${encodeURIComponent(ambientWorkspaceId())}/tables/${encodeURIComponent(table.id)}`,
+          `/api/v3/w/${encodeURIComponent(workspaceId())}/tables/${encodeURIComponent(table.id)}`,
         ),
       );
     } catch (_) {
@@ -233,16 +203,6 @@
 
   const textColumns = (table) =>
     (table.columns || []).filter((c) => c.type === "string" && c.name !== "id");
-
-  // A bare id, or anything containing one — a pasted table URL is the obvious
-  // thing to reach for.
-  function parseTableId(raw) {
-    const text = String(raw || "").trim();
-    if (!text) return "";
-    const fromUrl = /\/table\/([A-Za-z0-9_-]+)/.exec(text);
-    if (fromUrl) return fromUrl[1];
-    return /^[A-Za-z0-9_-]+$/.test(text) ? text : "";
-  }
 
   // The table field holds a name after a pick and an id or URL after a paste.
   function resolveTable(text = state.tableText) {
@@ -277,7 +237,7 @@
       search.append("filterAggregator", "any");
     }
     search.append("sortOptions", JSON.stringify([{ sortBy: "_updatedAt", sortDir: "desc" }]));
-    return `/api/v3/w/${encodeURIComponent(ambientWorkspaceId())}/tables/${encodeURIComponent(table.id)}/records?${search}`;
+    return `/api/v3/w/${encodeURIComponent(workspaceId())}/tables/${encodeURIComponent(table.id)}/records?${search}`;
   }
 
   // Records whose id — or any text column — contains what was typed, most
@@ -431,13 +391,6 @@
   }
 
   // ── DOM helpers ─────────────────────────────────────────────────────────────
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text != null) node.textContent = text;
-    return node;
-  }
 
   const strong = (text) => el("strong", "", text == null ? "" : String(text));
 
@@ -1120,7 +1073,7 @@
   // ── Styles ──────────────────────────────────────────────────────────────────
 
   const C = `#${CONTAINER_ID}`;
-  const CSS = `
+  const STYLES = `
       ${C} { padding: 24px 40px; }
       ${C} .rh-disclaimer { background: #eef4fd; color: #45526b; border: 1px solid #c9dcf7; border-radius: 4px; padding: 8px 12px; margin-bottom: 16px; }
       ${C} .rh-banner { background: #fdecea; color: #b3261e; border: 1px solid #f5c6c2; border-radius: 4px; padding: 8px 12px; margin: 12px 0; }
@@ -1209,7 +1162,7 @@
   // ── Mount ───────────────────────────────────────────────────────────────────
 
   function mount(container) {
-    ensureStyles(STYLE_ID, CSS);
+    ensureStyles(STYLE_ID, STYLES);
     root = container;
     container.append(
       el(

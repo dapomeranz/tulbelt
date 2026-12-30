@@ -12,8 +12,9 @@
 // sessionAuth asks for it.
 
 (() => {
+  const { registerToggle, sessionAuth, apiJson } = window.__tulbeltLib;
+
   const FEATURE_ID = "submitted-pending-approvals";
-  const TOGGLES_KEY = "toggles";
   const PENDING_APPROVAL_URL_RE = /[?&]view=pendingApproval/;
   const INJECT_MARK = "data-tulbelt-sba";
 
@@ -25,7 +26,7 @@
   function getSession() {
     const d = document.documentElement.dataset;
     return {
-      auth: window.__tulbeltLib.sessionAuth() || null,
+      auth: sessionAuth() || null,
       userId: d.tulbeltSbaUid || null,
       wsId: d.tulbeltSbaWsid || null,
     };
@@ -56,7 +57,7 @@
 
   // ── API ─────────────────────────────────────────────────────────────────────
 
-  // Shared headers/session guard for API calls.
+  // Shared session guard for API calls.
   function requireSession() {
     scrapePerformanceEntries();
     const s = getSession();
@@ -69,28 +70,6 @@
       );
     }
     return s;
-  }
-
-  function apiHeaders(auth) {
-    return { Authorization: auth, "time-zone": "America/New_York" };
-  }
-
-  async function apiJson(url, auth) {
-    const send = (headers) => fetch(url, { credentials: "include", headers });
-    let resp = await send(apiHeaders(auth));
-    // The sniffed Authorization header can be stale or scoped to a narrower
-    // credential than the apps API accepts (it answers 403 AuthenticationFailed).
-    // The session cookie is same-origin and usually carries auth on its own, so
-    // a rejected header is worth one retry without it rather than a dead end.
-    if (resp.status === 401 || resp.status === 403) {
-      const { Authorization: _drop, ...cookieOnly } = apiHeaders(auth);
-      resp = await send(cookieOnly);
-    }
-    if (!resp.ok) {
-      const body = await resp.text().catch(() => "");
-      throw new Error(`API error ${resp.status}${body ? `: ${body.slice(0, 120)}` : ""}`);
-    }
-    return resp.json();
   }
 
   // Run async tasks with limited concurrency to avoid hammering the API.
@@ -122,7 +101,7 @@
   // that still have at least one pending approval (from anyone). This surfaces
   // apps you submitted AND already approved but are waiting on others for.
   async function fetchAllPendingApps() {
-    const { auth, wsId } = requireSession();
+    const { wsId } = requireSession();
 
     // Stage 1: enumerate apps, keep those with a pending approval version.
     const limit = 50;
@@ -131,7 +110,6 @@
     while (true) {
       const data = await apiJson(
         `/api/apps/v1/w/${wsId}/apps?offset=${offset}&limit=${limit}&sort=name`,
-        auth,
       );
       const items = Array.isArray(data) ? data : (data.items ?? data.apps ?? []);
       for (const app of items) {
@@ -148,7 +126,6 @@
       try {
         const data = await apiJson(
           `/api/apps/v1/w/${wsId}/apps/${app.id}/versions?offset=0&limit=20`,
-          auth,
         );
         const versions = Array.isArray(data) ? data : (data.items ?? data.versions ?? []);
         const pending =
@@ -488,40 +465,14 @@
     teardown();
   }
 
-  // ── chrome.storage sync ──────────────────────────────────────────────────────
-
-  function storageLocal() {
-    return globalThis.chrome?.storage?.local ?? globalThis.browser?.storage?.local ?? null;
-  }
-
-  function isContextValid() {
-    try {
-      return Boolean(globalThis.chrome?.runtime?.id ?? globalThis.browser?.runtime?.id);
-    } catch (_) {
-      return false;
-    }
-  }
-
-  async function syncFromStorage() {
-    const local = storageLocal();
-    if (!local || !isContextValid()) return;
-    let next;
-    try {
-      const { [TOGGLES_KEY]: stored = {} } = await local.get(TOGGLES_KEY);
-      next = stored[FEATURE_ID] === true;
-    } catch (err) {
-      if (/Extension context invalidated/i.test(err?.message)) return stopObserver();
-      throw err;
-    }
-    if (next === enabled) return;
-    enabled = next;
-    if (enabled) startObserver();
-    else stopObserver();
-  }
-
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes[TOGGLES_KEY]) syncFromStorage();
+  registerToggle(FEATURE_ID, {
+    onEnable() {
+      enabled = true;
+      startObserver();
+    },
+    onDisable() {
+      enabled = false;
+      stopObserver();
+    },
   });
-
-  syncFromStorage();
 })();

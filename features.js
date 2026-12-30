@@ -134,11 +134,10 @@ const CORE_FEATURES = [
   },
   {
     id: "expression-editor-fuzzy",
-    name: "Improved Expression Autocomplete",
+    name: "Improved Expression Editor",
     description:
-      "In the formula/expression editor popup, replace the “starts with” filtering of suggestions with a case-insensitive substring (contains) match. Typing `User.` surfaces `@Table record.Current User.ID` etc. Arrow keys / Enter / click work as before. Ctrl+Enter (Cmd+Enter on Mac) saves.",
+      "Makes expressions easier to read, copy and write. Wherever Tulip shows an expression without editing it (trigger boxes, and the preview when you hover a property such as Enabled state), a long one is laid out one condition per line, with a Copy button whose text pastes back into any expression with its references linked. In the popup where you type, suggestions match any part of a name instead of only its start: “order stat” finds @Table record.Order.Status. Ctrl+Enter (Cmd+Enter on Mac) saves. The expressions themselves are never changed.",
     defaultEnabled: false,
-    developerOnly: true,
   },
   {
     id: "collapse-tables-tile",
@@ -239,14 +238,6 @@ const CORE_FEATURES = [
     defaultEnabled: true,
   },
   {
-    id: "dev-tools",
-    name: "Dev Tools (Agent Debugging)",
-    description:
-      "Defines window.__tulbelt (isolated world) with logging and DOM-inspection helpers for agent-driven debugging. Run __tulbelt.copy() in the DevTools console (Tulbelt context) to copy a redacted JSON report. See docs/devtools.md.",
-    defaultEnabled: false,
-    developerOnly: true,
-  },
-  {
     id: "freeze-table-column",
     name: "Freeze First Table Column",
     description:
@@ -259,6 +250,20 @@ const CORE_FEATURES = [
     description:
       "In the app editor, add a clipboard button beside Variables in the top toolbar listing the last 25 things you copied on this Tulip instance (text, plus Tulip items such as triggers). Click one to put it back on the clipboard. Each instance keeps its own list, in this browser, until you clear it.",
     defaultEnabled: true,
+  },
+  {
+    id: "trigger-next-back",
+    name: "Next/Back in Trigger Editor",
+    description:
+      "Adds Back and Next buttons to the bottom of the trigger editor, so you can read through a list of triggers without closing each one to open the next. They stay within the triggers that fire on the same event: one button's triggers, one step's On step enter, App started, or the triggers on the exact same device event or timer interval. The buttons are off while you have unsaved changes.",
+    defaultEnabled: false,
+  },
+  {
+    id: "trigger-clause-controls",
+    name: "Trigger Clause Controls",
+    description:
+      "In the trigger editor, for triggers with more than one If/Then clause, adds buttons to the right of each clause: jump to the previous or next clause, move the clause up or down one place, and minimize it to a single line. The buttons stay in view while you scroll through a long clause. Moving a clause is an unsaved change like any other, so it only sticks once you press Save.",
+    defaultEnabled: false,
   },
 ];
 
@@ -276,10 +281,9 @@ export function isExtraFeature(feature) {
 // The popup list: the edition's extra toggles first (none in the free build),
 // then the opt-in toggles, then the ones that ship on, each run alphabetical.
 // The popup draws a section label wherever one run gives way to the next.
-// Set `developerOnly: true` to hide a feature until developer mode (five clicks
-// on the popup title). Reload the extension after editing this file.
-export function getPopupFeatures({ showDeveloperFeatures = false } = {}) {
-  return FEATURES.filter((feature) => feature.developerOnly !== true || showDeveloperFeatures).sort(
+// Reload the extension after editing this file.
+export function getPopupFeatures() {
+  return [...FEATURES].sort(
     (a, b) =>
       Number(isExtraFeature(b)) - Number(isExtraFeature(a)) ||
       Number(a.defaultEnabled === true) - Number(b.defaultEnabled === true) ||
@@ -288,17 +292,6 @@ export function getPopupFeatures({ showDeveloperFeatures = false } = {}) {
 }
 
 export const STORAGE_KEY = "toggles";
-export const DEVELOPER_MODE_KEY = "developerMode";
-
-/** Popup-only features; forced off in getToggles() unless developer mode is on. */
-export async function getDeveloperMode() {
-  const { [DEVELOPER_MODE_KEY]: on } = await chrome.storage.local.get(DEVELOPER_MODE_KEY);
-  return on === true;
-}
-
-export async function setDeveloperMode(enabled) {
-  await chrome.storage.local.set({ [DEVELOPER_MODE_KEY]: enabled });
-}
 
 // Rule IDs must be stable positive integers. Index-based keeps them predictable
 // across reloads as long as the order of FEATURES doesn't change.
@@ -322,14 +315,7 @@ function resolveDefault(stored, feature) {
 
 export async function getToggles() {
   const { [STORAGE_KEY]: stored = {} } = await chrome.storage.local.get(STORAGE_KEY);
-  const developerMode = await getDeveloperMode();
-  const result = {};
-  for (const f of FEATURES) {
-    let enabled = resolveDefault(stored, f);
-    if (f.developerOnly === true && !developerMode) enabled = false;
-    result[f.id] = enabled;
-  }
-  return result;
+  return Object.fromEntries(FEATURES.map((f) => [f.id, resolveDefault(stored, f)]));
 }
 
 // Persist defaults into storage so that `chrome.storage` is the single runtime
@@ -344,10 +330,7 @@ export async function seedDefaults() {
   let changed = false;
   for (const f of FEATURES) {
     if (Object.hasOwn(next, f.id)) continue;
-    // Developer-only features must never be seeded on: content scripts read
-    // raw storage, so a true here would activate them for non-developer users
-    // even though getToggles() and the popup report them off.
-    next[f.id] = f.developerOnly === true ? false : resolveDefault(stored, f);
+    next[f.id] = resolveDefault(stored, f);
     changed = true;
   }
   if (changed) await chrome.storage.local.set({ [STORAGE_KEY]: next });
@@ -361,12 +344,7 @@ export async function seedDefaults() {
 // migration — that migration exists to carry a prior choice forward, and this
 // is the user asking to discard their choices.
 export async function restoreDefaults() {
-  const next = {};
-  for (const f of FEATURES) {
-    // Same invariant as seedDefaults(): content scripts read raw storage, so a
-    // developer-only feature must never be written true.
-    next[f.id] = f.developerOnly === true ? false : f.defaultEnabled;
-  }
+  const next = Object.fromEntries(FEATURES.map((f) => [f.id, f.defaultEnabled]));
   await chrome.storage.local.set({ [STORAGE_KEY]: next });
   return next;
 }

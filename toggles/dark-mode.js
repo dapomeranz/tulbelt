@@ -140,6 +140,7 @@
   const MAX_DESCENDANTS = 60;
   const POPUPS = [
     '[data-testid="popper"]',
+    '[x-attr-popper="popper"]',
     '[role="menu"]',
     '[role="listbox"]',
     '[role="tooltip"]',

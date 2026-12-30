@@ -16,8 +16,7 @@
   const RESULT_EVENT = "tulbelt:filters-write-result";
 
   // React's fiber expando key varies by version; getOwnPropertyNames also
-  // catches non-enumerable expandos. (Same approach as
-  // expression-editor-fuzzy-main.js.)
+  // catches non-enumerable expandos.
   const FIBER_PREFIXES = ["__reactFiber$", "__reactInternalInstance$", "__reactContainer$"];
   function fiberOf(node) {
     if (!node) return null;

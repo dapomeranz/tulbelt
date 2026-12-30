@@ -53,7 +53,6 @@ that add a toolchain or framework will be asked to justify themselves.
      name: 'Human readable name',
      description: 'One sentence the popup shows.',
      defaultEnabled: false,     // be conservative; most start off
-     developerOnly: true,       // optional — hidden until dev mode (see below)
    },
    ```
 2. Create `toggles/my-feature.js` following the existing pattern. Copy a small
@@ -63,28 +62,23 @@ that add a toolchain or framework will be asked to justify themselves.
      `toggles/lib.js`, loaded first at document_start, ahead of the default
      content_scripts array):
      `registerToggle` (storage sync + enable/disable lifecycle),
-     `addedNodesObserver`, `ensureStyles`/`removeStyles`
+     `addedNodesObserver`, `ensureStyles`/`removeStyles`, `onNavigate` (runs
+     after every in-app URL change), `apiJson` (reads Tulip's API as the
+     signed-in user)
    - `registerToggle(FEATURE_ID, { onEnable, onDisable })` — apply on enable,
      fully revert on disable
    - scripts in the `world: "MAIN"` or `all_frames` arrays can **not** use
-     `__tulbeltLib` (different world/frames) — those keep the inline
-     `syncFromStorage()` + `chrome.storage.onChanged` pattern (see
-     `toggles/strip-tab-title-prefix.js` for the inline shape)
+     `__tulbeltLib` (different world/frames). An `all_frames` script keeps the
+     inline `syncFromStorage()` + `chrome.storage.onChanged` pattern (see
+     `toggles/snap-to-grid.js` for the inline shape). A `world: "MAIN"` script
+     can't read `chrome.storage` at all, so an isolated half passes it the state
+     through an attribute on `<html>` (see `toggles/table-default-sort.js`)
 3. Register the file (as `toggles/my-feature.js`) in `manifest.json` under
    `content_scripts`. Add it to the
    default array, unless it needs the page's own JS context
    (`world: "MAIN"` array) or must run in subframes (`all_frames` array).
-
-### Developer-only toggles
-
-Set `developerOnly: true` on a `FEATURES` entry to hide it from the popup and
-force it off at runtime unless the user unlocks **developer mode** (five quick
-clicks on the popup title **Tulbelt**; subtitle shows `· developer`). Stored
-toggle values are preserved so turning dev mode back on restores prior choices.
-
-`getToggles()` enforces the off state for DNR-backed features. Content scripts
-must also gate on `developerMode` in storage if they read `toggles` directly
-(see `toggles/expression-editor-fuzzy.js`).
+   `npm run build` fails if a script isn't listed, or if the arrays' `matches`
+   or `exclude_matches` differ.
 
 ### Case B — a pure network rule (redirect/block, no DOM)
 

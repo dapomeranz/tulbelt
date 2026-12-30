@@ -135,8 +135,7 @@ share a cause.
 
 - `no trigger rows with a copy button here` — the copy icon appears on row
   hover; the selector may not match this instance. Report the row markup.
-- `no paste buttons on screen` — the toggle is off, developer mode is off, or
-  the build is stale.
+- `no paste buttons on screen` — the toggle is off, or the build is stale.
 - Editor not closing between cells — the harness sends Escape and looks for a
   Close/Cancel button. If a modal stays open, results after it are unreliable;
   say so and raise `settleMs`.

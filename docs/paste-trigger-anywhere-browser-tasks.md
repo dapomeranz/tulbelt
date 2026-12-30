@@ -40,7 +40,7 @@ widget's or custom widget's trigger panel yet — that is task C.
 
 **This is the blocker.** Persistence is proven; runtime behaviour is not. A
 trigger that is stored but never fires is a negative result, and the toggle
-should not leave developer mode until this passes. No console work needed —
+should not be released until this passes. No console work needed —
 this is ordinary app building.
 
 1. On a button in the scratch app, make a trigger whose action is visible when
