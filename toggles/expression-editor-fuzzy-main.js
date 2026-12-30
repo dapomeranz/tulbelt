@@ -18,8 +18,15 @@
 (() => {
   const ATTR = "data-tulbelt-fuzzy-enabled";
   const INPUT = '[data-testid="expression-editor-input"]';
-  const POPUP_INPUT = `${INPUT}:has(~ [data-testid="expression-suggest"])`;
   const SAVE = '[data-testid="expression-editor-save-button"]';
+  // Older Tulip releases don't mark the suggestion list with a test id. There
+  // the popup is known by its Save button, and the list by its library's class.
+  const POPUP_INPUT = `${INPUT}:has(~ [data-testid="expression-suggest"], ~ * ${SAVE})`;
+  const LIST = '[data-testid="expression-suggest"], .ReactVirtualized__List';
+
+  // React's own key for this varies by version, and so by instance: older Tulip
+  // releases run a React that uses the second name.
+  const FIBER_PREFIXES = ["__reactFiber$", "__reactInternalInstance$"];
 
   // The popup being typed in: its element, and Tulip's editor object for it.
   let input = null;
@@ -31,7 +38,9 @@
   const isEnabled = () => document.documentElement.getAttribute(ATTR) === "true";
 
   function findUp(node, test) {
-    const key = Object.keys(node).find((k) => k.startsWith("__reactFiber$"));
+    const key = Object.keys(node).find((k) =>
+      FIBER_PREFIXES.some((prefix) => k.startsWith(prefix)),
+    );
     let fiber = node[key];
     while (fiber && !test(fiber)) fiber = fiber.return;
     return fiber;
@@ -116,7 +125,7 @@
   // needs no observer and covers Tulip handing the list a new array.
   function patchPopup(target) {
     if (target !== input) picks = new Set();
-    const list = target.parentElement.querySelector('[data-testid="expression-suggest"]');
+    const list = target.parentElement.querySelector(LIST);
     const found = findUp(target, (f) => typeof f.stateNode?.insertText === "function");
     const holder = findUp(list, (f) => f.memoizedProps?.suggestions);
     if (!found || !holder) return;

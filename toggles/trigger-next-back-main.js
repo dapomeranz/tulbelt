@@ -33,6 +33,9 @@
   const CLOSE_SEL = ".bootbox-close-button";
   const ROW_SEL = '[class*="TriggerListStyles--triggerRowStyles"]';
 
+  // React's own key for this varies by version, and so by instance: older Tulip
+  // releases run a React that uses the second name.
+  const FIBER_PREFIXES = ["__reactFiber$", "__reactInternalInstance$"];
   const MAX_CLIMB = 40;
   // Looking again catches every way the answer can change: an edit, a save by
   // someone else, a reorder. Only runs with an editor open.
@@ -43,7 +46,9 @@
   // ── reading Tulip ─────────────────────────────────────────────────────────
 
   function propsAbove(node, test) {
-    const key = Object.getOwnPropertyNames(node).find((k) => k.startsWith("__reactFiber$"));
+    const key = Object.getOwnPropertyNames(node).find((k) =>
+      FIBER_PREFIXES.some((prefix) => k.startsWith(prefix)),
+    );
     let fiber = key ? node[key] : null;
     for (let i = 0; fiber && i < MAX_CLIMB; i++, fiber = fiber.return) {
       const props = fiber.memoizedProps;

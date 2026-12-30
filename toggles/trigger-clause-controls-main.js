@@ -29,6 +29,9 @@
   const WHEN_SEL = ':scope > [data-testid="event-editor"]';
   const SAVE_SEL = '[data-testid="trigger-control-save"]';
 
+  // React's own key for this varies by version, and so by instance: older Tulip
+  // releases run a React that uses the second name.
+  const FIBER_PREFIXES = ["__reactFiber$", "__reactInternalInstance$"];
   const MAX_CLIMB = 60;
   const TOP_MARGIN = 8;
   const SCROLL_EASE = 0.25;
@@ -51,7 +54,9 @@
   // ── reading Tulip ─────────────────────────────────────────────────────────
 
   function propsAbove(node, test) {
-    const key = Object.getOwnPropertyNames(node).find((k) => k.startsWith("__reactFiber$"));
+    const key = Object.getOwnPropertyNames(node).find((k) =>
+      FIBER_PREFIXES.some((prefix) => k.startsWith(prefix)),
+    );
     let fiber = key ? node[key] : null;
     for (let i = 0; fiber && i < MAX_CLIMB; i++, fiber = fiber.return) {
       const props = fiber.memoizedProps;

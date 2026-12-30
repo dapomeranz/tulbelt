@@ -33,6 +33,9 @@ the patches don't attach and the popup behaves as stock.
   characters. `getCursorPosition("MARKUP")` is an offset into that same string,
   so finding the typed text is a slice, with no mapping to what's on screen.
 - **Patched on keydown**, not when the popup opens, so no observer is needed.
+- **Older Tulip releases** don't put `expression-suggest` on the list. There the
+  popup is recognised by its Save button and the list by the
+  `ReactVirtualized__List` class. Everything underneath is the same.
 - **Order.** Enter takes the top row, so Tulip's own matches that fit come
   first, then names whose last part starts with the last word typed.
 - **Known limit.** After arrowing the caret into the middle of a word, the list
